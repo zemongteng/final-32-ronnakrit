@@ -1,98 +1,163 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  StatusBar,
+} from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type Shirt = {
+  shirtName: string;
+  shirtPrice: string;
+  shirtDetail: string;
+};
 
-export default function HomeScreen() {
+export default function ShirtListScreen() {
+  const [allShirt, setAllShirt] = useState<Shirt[]>([]);
+
+  useEffect(() => {
+    loadShirt();
+  }, [allShirt]);
+
+  async function loadShirt() {
+    const data = await AsyncStorage.getItem("shirt");
+    if (data) setAllShirt(JSON.parse(data));
+  }
+
+  async function removeShirt(index: number) {
+    const newShirt = allShirt.filter((_, i) => i !== index);
+    setAllShirt(newShirt);
+    await AsyncStorage.setItem("shirt", JSON.stringify(newShirt));
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" />
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      {/* HEADER */}
+      <View style={styles.header}>
+        <Text style={styles.title}>Products</Text>
+        <Text style={styles.subtitle}>รายการสินค้าทั้งหมด</Text>
+      </View>
+
+      <FlatList
+        data={allShirt}
+        keyExtractor={(_, i) => i.toString()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        renderItem={({ item, index }) => (
+          <View style={styles.item}>
+            <View style={styles.rowTop}>
+              <Text style={styles.name}>{item.shirtName}</Text>
+              <Text style={styles.price}>฿ {item.shirtPrice}</Text>
+            </View>
+
+            <Text style={styles.detail}>{item.shirtDetail}</Text>
+
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={() => removeShirt(index)}
+            >
+              <Text style={styles.deleteText}>DELETE</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        ListEmptyComponent={
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyText}>ยังไม่มีสินค้า</Text>
+          </View>
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 24,
+    paddingTop: 60,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  header: {
+    marginBottom: 30,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  title: {
+    fontSize: 30,
+    fontWeight: "800",
+    color: "#000",
+  },
+
+  subtitle: {
+    fontSize: 13,
+    color: "#777",
+    marginTop: 4,
+  },
+
+  separator: {
+    height: 1,
+    backgroundColor: "#F0F0F0",
+  },
+
+  item: {
+    paddingVertical: 20,
+  },
+
+  rowTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  name: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#000",
+  },
+
+  price: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#000",
+  },
+
+  detail: {
+    marginTop: 6,
+    fontSize: 14,
+    color: "#666",
+    lineHeight: 20,
+  },
+
+  deleteBtn: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: "#000",
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignItems: "center",
+    width: 100,
+  },
+
+  deleteText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#000",
+    letterSpacing: 1,
+  },
+
+  emptyBox: {
+    marginTop: 150,
+    alignItems: "center",
+  },
+
+  emptyText: {
+    fontSize: 14,
+    color: "#999",
   },
 });
